@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔢 科学计算器 | Scientific Calculator</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .calculator {
+            background: #0f0f23;
+            border-radius: 30px;
+            padding: 25px;
+            width: 350px;
+            box-shadow: 0 25px 80px rgba(0,0,0,0.5);
+        }
+        .display {
+            background: #1a1a2e;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: right;
+        }
+        .expression {
+            color: #666;
+            font-size: 14px;
+            min-height: 20px;
+            word-break: break-all;
+        }
+        .result {
+            color: white;
+            font-size: 42px;
+            font-weight: bold;
+            word-break: break-all;
+        }
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        .btn {
+            padding: 20px;
+            border: none;
+            border-radius: 15px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn:hover { transform: scale(1.05); }
+        .btn:active { transform: scale(0.95); }
+        .btn-number { background: #2d2d44; color: white; }
+        .btn-number:hover { background: #3d3d54; }
+        .btn-operator { background: #ff9500; color: white; }
+        .btn-operator:hover { background: #ffaa20; }
+        .btn-function { background: #3d3d5c; color: #00d4ff; font-size: 16px; }
+        .btn-function:hover { background: #4d4d6c; }
+        .btn-clear { background: #ff3b30; color: white; }
+        .btn-clear:hover { background: #ff5a4e; }
+        .btn-equals { background: #00d4ff; color: #0f0f23; }
+        .btn-equals:hover { background: #20e0ff; }
+        .btn-zero { grid-column: span 2; }
+        .history-toggle {
+            color: #666;
+            font-size: 12px;
+            text-align: center;
+            margin-top: 15px;
+            cursor: pointer;
+        }
+        .history-toggle:hover { color: #00d4ff; }
+        .history {
+            margin-top: 15px;
+            max-height: 150px;
+            overflow-y: auto;
+            display: none;
+        }
+        .history.show { display: block; }
+        .history-item {
+            color: #666;
+            font-size: 12px;
+            padding: 5px 0;
+            border-bottom: 1px solid #2d2d44;
+        }
+        .history-result { color: #00d4ff; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div class="calculator">
+        <div class="display">
+            <div class="expression" id="expression"></div>
+            <div class="result" id="result">0</div>
+        </div>
+        
+        <div class="buttons">
+            <button class="btn btn-function" onclick="clearAll()">AC</button>
+            <button class="btn btn-function" onclick="clearEntry()">CE</button>
+            <button class="btn btn-function" onclick="insert('%')">%</button>
+            <button class="btn btn-operator" onclick="insert('/')">÷</button>
+            
+            <button class="btn btn-number" onclick="insert('7')">7</button>
+            <button class="btn btn-number" onclick="insert('8')">8</button>
+            <button class="btn btn-number" onclick="insert('9')">9</button>
+            <button class="btn btn-operator" onclick="insert('*')">×</button>
+            
+            <button class="btn btn-number" onclick="insert('4')">4</button>
+            <button class="btn btn-number" onclick="insert('5')">5</button>
+            <button class="btn btn-number" onclick="insert('6')">6</button>
+            <button class="btn btn-operator" onclick="insert('-')">−</button>
+            
+            <button class="btn btn-number" onclick="insert('1')">1</button>
+            <button class="btn btn-number" onclick="insert('2')">2</button>
+            <button class="btn btn-number" onclick="insert('3')">3</button>
+            <button class="btn btn-operator" onclick="insert('+')">+</button>
+            
+            <button class="btn btn-number btn-zero" onclick="insert('0')">0</button>
+            <button class="btn btn-number" onclick="insert('.')">.</button>
+            <button class="btn btn-equals" onclick="calculate()">=</button>
+        </div>
+        
+        <div class="buttons" style="margin-top: 10px;">
+            <button class="btn btn-function" onclick="scientific('sin')">sin</button>
+            <button class="btn btn-function" onclick="scientific('cos')">cos</button>
+            <button class="btn btn-function" onclick="scientific('tan')">tan</button>
+            <button class="btn btn-function" onclick="scientific('sqrt')">√</button>
+            <button class="btn btn-function" onclick="scientific('pow')">x²</button>
+            <button class="btn btn-function" onclick="scientific('log')">log</button>
+            <button class="btn btn-function" onclick="insert('Math.PI')">π</button>
+            <button class="btn btn-function" onclick="insert('Math.E')">e</button>
+        </div>
+        
+        <div class="history-toggle" onclick="toggleHistory()">📜 历史记录</div>
+        <div class="history" id="history"></div>
+    </div>
+
+    <script>
+        let expression = '';
+        let lastResult = '';
+        
+        function insert(value) {
+            expression += value;
+            updateDisplay();
+        }
+        
+        function clearAll() {
+            expression = '';
+            document.getElementById('expression').textContent = '';
+            document.getElementById('result').textContent = '0';
+        }
+        
+        function clearEntry() {
+            expression = expression.slice(0, -1);
+            updateDisplay();
+        }
+        
+        function scientific(fn) {
+            try {
+                let result;
+                const val = expression ? eval(expression) : 0;
+                
+                switch(fn) {
+                    case 'sin': result = Math.sin(toRadians(val)); break;
+                    case 'cos': result = Math.cos(toRadians(val)); break;
+                    case 'tan': result = Math.tan(toRadians(val)); break;
+                    case 'sqrt': result = Math.sqrt(val); break;
+                    case 'pow': result = val * val; break;
+                    case 'log': result = Math.log10(val); break;
+                }
+                
+                addToHistory(`${fn}(${val})`, result);
+                expression = result.toString();
+                document.getElementById('result').textContent = formatNumber(result);
+            } catch (e) {
+                document.getElementById('result').textContent = 'Error';
+            }
+        }
+        
+        function toRadians(deg) {
+            return deg * (Math.PI / 180);
+        }
+        
+        function calculate() {
+            try {
+                if (!expression) return;
+                
+                const result = eval(expression);
+                addToHistory(expression, result);
+                lastResult = result;
+                document.getElementById('result').textContent = formatNumber(result);
+                document.getElementById('expression').textContent = expression + ' =';
+                expression = '';
+            } catch (e) {
+                document.getElementById('result').textContent = 'Error';
+            }
+        }
+        
+        function formatNumber(num) {
+            if (Number.isInteger(num)) return num.toString();
+            return parseFloat(num.toFixed(10)).toString();
+        }
+        
+        function updateDisplay() {
+            const display = document.getElementById('result');
+            try {
+                const result = eval(expression);
+                display.textContent = Number.isFinite(result) ? formatNumber(result) : expression.slice(-10);
+            } catch {
+                display.textContent = expression.slice(-10) || '0';
+            }
+        }
+        
+        function addToHistory(expr, result) {
+            const history = document.getElementById('history');
+            const item = document.createElement('div');
+            item.className = 'history-item';
+            item.innerHTML = `${expr} = <span class="history-result">${formatNumber(result)}</span>`;
+            item.onclick = () => {
+                expression = result.toString();
+                document.getElementById('expression').textContent = '';
+                updateDisplay();
+            };
+            history.insertBefore(item, history.firstChild);
+        }
+        
+        function toggleHistory() {
+            document.getElementById('history').classList.toggle('show');
+        }
+        
+        // Keyboard support
+        document.addEventListener('keydown', (e) => {
+            if (e.key >= '0' && e.key <= '9') insert(e.key);
+            else if (e.key === '+' || e.key === '-' || e.key === '*' || e.key === '/') insert(e.key);
+            else if (e.key === '.') insert('.');
+            else if (e.key === 'Enter' || e.key === '=') calculate();
+            else if (e.key === 'Backspace') clearEntry();
+            else if (e.key === 'Escape') clearAll();
+            else if (e.key === '%') insert('%');
+        });
+    </script>
+</body>
+</html>
